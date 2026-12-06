@@ -119,6 +119,8 @@ A `TimeStep` also has `.first()` and `.mid()` methods.
 We can truncate a sequence manually at some `step_limit`.
 
 ```python
+import dm_env
+
 step_limit = 100
 for _ in range(num_sequences):
 
@@ -128,8 +130,12 @@ for _ in range(num_sequences):
   while True:
     action = agent.step(timestep)
     timestep = env.step(action)
-    if step_counter == step_limit:
-      timestep = timestep._replace(step_type=environment.StepType.LAST)
+    if step_counter == step_limit and not timestep.last():
+      timestep = dm_env.truncation(
+          reward=timestep.reward,
+          observation=timestep.observation,
+          discount=timestep.discount,
+      )
 
     if timestep.last():
       _ = agent.step(timestep)
@@ -138,7 +144,9 @@ for _ in range(num_sequences):
     step_counter += 1
 ```
 
-In this example we've accessed the `step_type` element directly.
+The truncation reports a `LAST` step to the agent without changing the
+transition's reward, observation, or discount. If the environment has already
+returned `LAST`, its timestep is passed through unchanged.
 
 ## The format of observations and actions
 
