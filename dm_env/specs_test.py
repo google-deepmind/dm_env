@@ -364,11 +364,26 @@ class DiscreteArrayTest(parameterized.TestCase):
 
   @parameterized.parameters(
       dict(dtype=np.uint8, num_values=2 ** 8 + 1),
-      dict(dtype=np.uint64, num_values=2 ** 64 + 1))
+      dict(dtype=np.uint64, num_values=2 ** 64 + 1),
+      dict(dtype=np.int8, num_values=2 ** 7 + 1),
+      dict(dtype=np.int16, num_values=2 ** 15 + 1),
+      dict(dtype=np.int32, num_values=2 ** 31 + 1),
+      dict(dtype=np.int64, num_values=2 ** 63 + 1))
   def testDtypeOverflow(self, num_values, dtype):
     with self.assertRaisesWithLiteralMatch(
         ValueError, specs._DTYPE_OVERFLOW.format(np.dtype(dtype), num_values)):
       specs.DiscreteArray(num_values=num_values, dtype=dtype)
+
+  @parameterized.parameters(
+      dict(dtype=np.int8, num_values=2 ** 7),
+      dict(dtype=np.uint8, num_values=2 ** 8),
+      dict(dtype=np.int16, num_values=2 ** 15),
+      dict(dtype=np.uint64, num_values=2 ** 64))
+  def testFullRangeAccepted(self, num_values, dtype):
+    spec = specs.DiscreteArray(num_values=num_values, dtype=dtype)
+    self.assertEqual(spec.minimum, 0)
+    self.assertEqual(spec.maximum, num_values - 1)
+    spec.validate(spec.generate_value())
 
   def testRepr(self):
     as_string = repr(specs.DiscreteArray(num_values=5))
