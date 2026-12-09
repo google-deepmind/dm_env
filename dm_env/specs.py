@@ -207,11 +207,11 @@ class BoundedArray(Array):
     super(BoundedArray, self).__init__(shape, dtype, name)
 
     try:
-      bcast_minimum = np.broadcast_to(minimum, shape=shape)
+      bcast_minimum = np.broadcast_to(minimum, shape=self.shape)
     except ValueError as numpy_exception:
       raise ValueError(_MINIMUM_INCOMPATIBLE_WITH_SHAPE) from numpy_exception
     try:
-      bcast_maximum = np.broadcast_to(maximum, shape=shape)
+      bcast_maximum = np.broadcast_to(maximum, shape=self.shape)
     except ValueError as numpy_exception:
       raise ValueError(_MAXIMUM_INCOMPATIBLE_WITH_SHAPE) from numpy_exception
 

@@ -163,6 +163,28 @@ class ArrayTest(parameterized.TestCase):
 
 class BoundedArrayTest(parameterized.TestCase):
 
+  @parameterized.product(
+      shape_factory=(tuple, list, iter, lambda dims: map(int, dims),
+                     lambda dims: (dim for dim in dims)),
+      shape_bounds=(
+          ((2, 3), -1, (1, 2, 3)),
+          ((2, 3), (-1, -2, -3), 1),
+          ((2, 3), -1, 1),
+          ((), -1, 1),
+          ((0, 3), -1, 1),
+      ))
+  def testIterableShape(self, shape_factory, shape_bounds):
+    shape, minimum, maximum = shape_bounds
+    spec = specs.BoundedArray(
+        shape_factory(shape), np.float32, minimum, maximum)
+    self.assertEqual(spec.shape, shape)
+    self.assertEqual(spec.dtype, np.dtype(np.float32))
+    np.testing.assert_array_equal(
+        spec.minimum, np.asarray(minimum, dtype=np.float32))
+    np.testing.assert_array_equal(
+        spec.maximum, np.asarray(maximum, dtype=np.float32))
+    spec.validate(np.zeros(shape, dtype=np.float32))
+
   def testInvalidMinimum(self):
     with self.assertRaisesWithLiteralMatch(
         ValueError, specs._MINIMUM_INCOMPATIBLE_WITH_SHAPE):
