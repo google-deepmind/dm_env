@@ -173,6 +173,14 @@ class BoundedArrayTest(parameterized.TestCase):
         ValueError, specs._MAXIMUM_INCOMPATIBLE_WITH_SHAPE):
       specs.BoundedArray((3, 5), np.uint8, 0, (1, 1, 1))
 
+  @parameterized.parameters(
+      dict(dtype=np.uint8, minimum=[-1, 0], maximum=[10, 10]),
+      dict(dtype=np.int8, minimum=[0, 0], maximum=[127, 128]))
+  def testRejectsBoundsInvertedByCast(self, dtype, minimum, maximum):
+    with self.assertRaisesRegex(ValueError, 'minimum.*maximum'):
+      specs.BoundedArray(
+          (2,), dtype, np.array(minimum), np.array(maximum))
+
   def testMinMaxAttributes(self):
     spec = specs.BoundedArray((1, 2, 3), np.float32, 0, (5, 5, 5))
     self.assertEqual(type(spec.minimum), np.ndarray)

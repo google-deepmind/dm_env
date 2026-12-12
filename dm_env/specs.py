@@ -225,6 +225,11 @@ class BoundedArray(Array):
     self._maximum = np.array(maximum, dtype=self.dtype)
     self._maximum.setflags(write=False)
 
+    # Narrowing integer arrays can wrap an otherwise ordered pair of bounds.
+    if np.any(self._minimum > self._maximum):
+      raise ValueError(_MINIMUM_MUST_BE_LESS_THAN_OR_EQUAL_TO_MAXIMUM.format(
+          minimum=self._minimum, maximum=self._maximum))
+
   @property
   def minimum(self):
     """Returns a NumPy array specifying the minimum bounds (inclusive)."""
