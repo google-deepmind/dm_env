@@ -289,6 +289,20 @@ class BoundedArrayTest(parameterized.TestCase):
           specs._OUT_OF_BOUNDS % (spec.minimum, value, spec.maximum)):
         spec.validate(value)
 
+  @parameterized.parameters(
+      dict(shape=(), minimum=0., maximum=1., value=np.nan),
+      dict(shape=(2,), minimum=-1., maximum=1., value=[0., np.nan]),
+      dict(shape=(2,), minimum=[-1., 0.], maximum=[0., 1.],
+           value=[np.nan, 0.5]),
+      dict(shape=(), minimum=-np.inf, maximum=np.inf, value=np.nan),
+  )
+  def testValidateRejectsNaN(self, shape, minimum, maximum, value):
+    spec = specs.BoundedArray(shape, np.float64, minimum, maximum)
+    value = np.asarray(value, dtype=spec.dtype)
+    with self.assertRaisesWithLiteralMatch(
+        ValueError, specs._OUT_OF_BOUNDS % (spec.minimum, value, spec.maximum)):
+      spec.validate(value)
+
   def testValidateReturnsValue(self):
     spec = specs.BoundedArray([1], np.int32, minimum=0, maximum=1)
     validated_value = spec.validate(np.array([0], dtype=np.int32))
@@ -339,13 +353,17 @@ class BoundedArrayTest(parameterized.TestCase):
       dict(minimum=[0., 1.], maximum=0.),
       dict(minimum=1., maximum=[0., 0.]),
       dict(minimum=[0., 1.], maximum=[0., 0.]),
+      dict(shape=(), minimum=0., maximum=np.nan),
+      dict(shape=(), minimum=np.nan, maximum=1.),
+      dict(minimum=[0., np.nan], maximum=1.),
+      dict(minimum=0., maximum=[1., np.nan]),
   ])
-  def testErrorIfMinimumGreaterThanMaximum(self, minimum, maximum):
+  def testErrorIfBoundsNotOrdered(self, minimum, maximum, shape=(2,)):
     with self.assertRaisesWithLiteralMatch(
         ValueError,
         specs._MINIMUM_MUST_BE_LESS_THAN_OR_EQUAL_TO_MAXIMUM.format(
             minimum=minimum, maximum=maximum)):
-      specs.BoundedArray((2,), np.float32, minimum, maximum, "test")
+      specs.BoundedArray(shape, np.float32, minimum, maximum, "test")
 
 
 class DiscreteArrayTest(parameterized.TestCase):
