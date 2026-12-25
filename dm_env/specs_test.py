@@ -353,13 +353,17 @@ class BoundedArrayTest(parameterized.TestCase):
       dict(minimum=[0., 1.], maximum=0.),
       dict(minimum=1., maximum=[0., 0.]),
       dict(minimum=[0., 1.], maximum=[0., 0.]),
+      dict(shape=(), minimum=0., maximum=np.nan),
+      dict(shape=(), minimum=np.nan, maximum=1.),
+      dict(minimum=[0., np.nan], maximum=1.),
+      dict(minimum=0., maximum=[1., np.nan]),
   ])
-  def testErrorIfMinimumGreaterThanMaximum(self, minimum, maximum):
+  def testErrorIfBoundsNotOrdered(self, minimum, maximum, shape=(2,)):
     with self.assertRaisesWithLiteralMatch(
         ValueError,
         specs._MINIMUM_MUST_BE_LESS_THAN_OR_EQUAL_TO_MAXIMUM.format(
             minimum=minimum, maximum=maximum)):
-      specs.BoundedArray((2,), np.float32, minimum, maximum, "test")
+      specs.BoundedArray(shape, np.float32, minimum, maximum, "test")
 
 
 class DiscreteArrayTest(parameterized.TestCase):

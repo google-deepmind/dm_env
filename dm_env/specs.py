@@ -199,8 +199,8 @@ class BoundedArray(Array):
 
     Raises:
       ValueError: If `minimum` or `maximum` are not broadcastable to `shape`.
-      ValueError: If any values in `minimum` are greater than their
-        corresponding value in `maximum`.
+      ValueError: If any pair of broadcast bounds fails to satisfy
+        `minimum <= maximum`, including when either bound is NaN.
       TypeError: If the shape is not an iterable or if the `dtype` is an invalid
         numpy dtype.
     """
@@ -215,7 +215,7 @@ class BoundedArray(Array):
     except ValueError as numpy_exception:
       raise ValueError(_MAXIMUM_INCOMPATIBLE_WITH_SHAPE) from numpy_exception
 
-    if np.any(bcast_minimum > bcast_maximum):
+    if not np.all(bcast_minimum <= bcast_maximum):
       raise ValueError(_MINIMUM_MUST_BE_LESS_THAN_OR_EQUAL_TO_MAXIMUM.format(
           minimum=minimum, maximum=maximum))
 
