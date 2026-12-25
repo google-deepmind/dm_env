@@ -18,6 +18,7 @@
 import itertools
 
 from absl.testing import absltest
+from absl.testing import parameterized
 import dm_env
 from dm_env import specs
 from dm_env import test_utils
@@ -90,6 +91,39 @@ def _make_test_case_with_expected_failures(
 TestValidTimestepSequence = _make_test_case_with_expected_failures(
     name='TestValidTimestepSequence',
     timestep_sequence=[FIRST, MID, MID, LAST],
+    expected_failures=[],
+)
+
+
+class TestFinalActionEndsEpisode(parameterized.TestCase):
+
+  @parameterized.product(
+      num_actions=(1, 3, 20),
+      next_step=(FIRST, MID, LAST, FIRST._replace(reward=1.0)))
+  def test_automatic_reset(self, num_actions, next_step):
+    expected_failures = [] if next_step is FIRST else [
+        ('test_longer_action_sequence', AssertionError)]
+    base_test_case = _make_test_case_with_expected_failures(
+        name='FinalActionEndsEpisode',
+        timestep_sequence=[FIRST] + [MID] * (num_actions - 1) + [LAST, next_step],
+        expected_failures=expected_failures,
+    )
+
+    class BoundaryTestCase(base_test_case):
+
+      def make_action_sequence(self):
+        return itertools.islice(super().make_action_sequence(), num_actions)
+
+    result = BoundaryTestCase('test_longer_action_sequence').run()
+    self.assertEmpty(result.errors)
+    self.assertEmpty(result.failures)
+
+
+TestActionSequenceEndsBeforeEpisode = _make_test_case_with_expected_failures(
+    name='TestActionSequenceEndsBeforeEpisode',
+    # A further step would return an invalid FIRST. It should not be taken when
+    # the action sequence ends with MID.
+    timestep_sequence=[FIRST] + [MID] * 20 + [FIRST._replace(reward=1.0)],
     expected_failures=[],
 )
 
